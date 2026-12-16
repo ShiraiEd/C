@@ -13,11 +13,36 @@ int main(int argc, char **argv) {
             f++;
         }
 
-
         for (int i = f; i < argc; i++) {
             char *str = argv[i];
             if (g && (str[0] != '\0')) printf("%c-%c-", str[0], str[0]);
-            printf("%s", str);
+            int len = 0;
+            char c;
+            while ((c = str[len]), c != '\0') {
+                if ((c == '\\') && (str[len + 1])) {
+                    if (str[len + 1] == 'n') {
+                        printf("\n");
+                        len = len + 2;
+                    }
+                    else if (str[len + 1] == 't') {
+                        printf("\t");
+                        len = len + 2;
+                    }
+                    else if (str[len + 1] == '\\') {
+                        putchar('\\');
+                        len = len + 2;
+                    }
+                    else {
+                        putchar(c);
+                        putchar(str[len + 1]);
+                        len = len + 2;
+                    }
+                }
+                else {
+                    putchar(c);
+                    len++;
+                }
+            }
             if (i < argc -1)
                 printf(" ");
         }
