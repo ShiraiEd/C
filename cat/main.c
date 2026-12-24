@@ -1,8 +1,10 @@
 #include<stdio.h>
+#include<string.h>
 #include<unistd.h>
 #include<errno.h>
+#include<fcntl.h>
 
-int transmit(FILE *f);
+int transmit(int f, char *nome);
 
 int main(int argc, char **argv) {
 
@@ -11,49 +13,43 @@ int main(int argc, char **argv) {
     if (argc > 1) {
 
         for (int i = 1; i < argc; i++) {
-            FILE *f = fopen(argv[i], "r");
-            if (f == NULL) {
-                char error[128];
-                sprintf(error, "cat: %s", argv[i]);
-                perror(error);
+            int f = open(argv[i], O_RDONLY);
+            if (f == -1) {
+                fprintf(stderr, "cat: %s: %s\n", argv[i], strerror(errno));
                 err = 1;
                 continue;
             }
 
-            if (transmit(f)) err = 1;
+            if (transmit(f, argv[i])) err = 1;
 
-            fclose(f);
+            close(f);
         }
 
     }
 
     else
-        err = transmit(stdin);
+        err = transmit(0, "stdin");
 
     return err;
 }
 
-int transmit(FILE *f) {
+int transmit(int fd, char *nome) {
     char buffer[1024];
-    int d = fileno(f);
     ssize_t size;
     ssize_t usado;
     
-    while (size = read(d, buffer, 1024), size != 0) {
+    while (size = read(fd, buffer, 1024), size != 0) {
        if (size == -1) {
            if (errno == EINTR) {
-               size = read(d, buffer, 1024);
+               continue;
            }
            else {
-               perror("erro na leitura do arquivo");
+               fprintf(stderr, "cat: %s: %s\n", nome, strerror(errno));
                return 1;
                   }
 
        }
  
-
-        
-
        usado = 0;
        size_t sobra;
        while (sobra = size - usado, sobra) {
@@ -63,7 +59,7 @@ int transmit(FILE *f) {
                     continue;
                }
                else {
-                   perror("erro na escrite do arquivo");
+                   fprintf(stderr, "cat: %s: %s\n", nome, strerror(errno));
                    return 1;
                }
            }
