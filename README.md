@@ -36,6 +36,36 @@ Guia de projetos, recursos e dicas para estudar programação de baixo nível em
 5. Redis clone ou KV store
 6. Interpretador / VM
 
+## Progresso
+
+Passo 1 da ordem recomendada (`cat` / `ls` / `wc`, mais o `echo`): concluído em 2026-12-29.
+
+| Projeto | Estado | Usou | Falta (opcional) |
+|---|---|---|---|
+| **`echo`** (`/echo`) | feito: `-n`, `-g` (repete a 1ª letra), escapes `\n` `\t` `\\` | `argv`, `strcmp`, `printf`/`putchar`, leitura caractere a caractere | extrair função de escape, renomear variáveis de uma letra |
+| **`cat`** (`/cat`) | feito: arquivos e stdin, erros `cat: nome: motivo`, código de saída | `open`/`read`/`write`/`close`, `errno`, `EINTR`, `strerror`, loop de *short write* | usar `-` como stdin, buffer maior (64 KB) |
+| **`wc`** (`/wc`) | feito: linhas, palavras, bytes, stdin, linha de `total` | `read` em blocos, `isspace`, estado `is_word` entre blocos, parâmetros de saída por ponteiro | flags `-l`, `-w`, `-c`, formato de colunas igual ao do sistema |
+| **`ls`** (`/ls`) | feito: vários diretórios, ordenado, sem ocultos, arquivo como argumento | `opendir`/`readdir`/`closedir`, `qsort`, vetor dinâmico (`malloc`/`realloc`/`strdup`/`free`) | `-a`, `-1`, `-l` (`stat`), colunas pela largura do terminal |
+
+Como rodar (a partir da raiz): `just run <projeto> <args>`, por exemplo `just run echo -n 'oi\nmundo'`.
+
+### O que ficou aprendido
+
+- **Syscalls:** `read` devolve `0` no EOF e `-1` em erro; `read` e `write` podem transferir **menos** bytes que o pedido, então precisam de loop; o stdin é o descritor `0`.
+- **Erros:** conferir o retorno primeiro, e só então o `errno`; `EINTR` pede nova tentativa (`continue`); continuar para o próximo arquivo depois de uma falha e devolver código de saída 1 no fim.
+- **Shell vs programa:** o `\n` é tratado pelo `echo` embutido do zsh, não pelo `/bin/echo`; o `just` roda a receita num `sh` novo que consome a `\` (por isso `set positional-arguments` e `"$@"`).
+- **Buffer:** um bloco de leitura não deve acumular; estado entre blocos (como `is_word`) fica fora do loop.
+- **Ponteiros:** `buffer + usado` aponta para o primeiro byte não escrito; o `qsort` entrega ponteiros para os elementos (`*(const char * const *)a`); `const char *` (dado fixo) é diferente de `char * const` (ponteiro fixo).
+- **Memória dinâmica:** `realloc` recebe o **tamanho total em bytes** e o resultado vai para uma variável temporária; o `d_name` do `readdir` pertence ao `DIR`, então é preciso `strdup`; libera-se cada string, depois o vetor; struct na pilha, devolvida por valor.
+- **Testar:** comparar com o programa real (`cmp`, `diff`, `LC_ALL=C`), casos de borda (vazio, inexistente, diretório, stdin, arquivo maior que o buffer, binário) e vazamentos com `leaks`.
+
+### Próximos passos
+
+1. Commitar `ls/` e `wc/` e decidir o destino de `testdir/` e do arquivo `ls/]` (cópia antiga do `ls`).
+2. Rodar tudo no Linux com `strace -c` e `-fsanitize=address,undefined` (o `dtruss` não funciona com o SIP ativo; no Mac, `leaks` cobre vazamentos).
+3. `grep` simples (leitura por linhas, onde um buffer interno persistente faz sentido).
+4. Shell (`fork`, `execvp`, `waitpid`, `pipe`, `dup2`); depois, como projeto extra no Linux, um `strace` próprio com `ptrace`.
+
 ## Recursos
 
 - [Build Your Own X](https://github.com/codecrafters-io/build-your-own-x): lista enorme de tutoriais "construa seu próprio X"
